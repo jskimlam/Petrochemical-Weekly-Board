@@ -3606,98 +3606,135 @@ async function saveOverviewSinglePageImage(stage,meta){
 }
 
 
-function buildForecastAsSingleReportPage(stage,meta){
-  const panel=document.querySelector('#board .forecast-as-panel');
-  if(!panel)throw new Error('저장할 전망 AS 내용이 없습니다.');
-  const page=document.createElement('div');
-  page.className='tab-image-export tab-image-as-only-page';
-  const shell=document.createElement('div');shell.className='tab-image-as-only-shell';
-  const inner=cleanExportClone(panel);inner.classList.add('as-export-inner','as-export-full-five');
-
-  const fiveRows=AI_FORECAST_ORDER
-    .map(name=>(FORECAST_AS_ROWS||[]).find(r=>normalizeItemName(r.name)===normalizeItemName(name)))
-    .filter(Boolean);
-  const more=inner.querySelector('.as-full-details');if(more)more.remove();
-
-  const h3=inner.querySelector('.forecast-as-head h3');
-  if(h3)h3.textContent='전망 AS'+(meta.weekEnd?' ('+shortMd(meta.weekEnd)+')':'');
-  const desc=inner.querySelector('.forecast-as-head p');
-  if(desc)desc.remove();
-  const eyebrow=inner.querySelector('.forecast-as-head .eyebrow');
-  if(eyebrow)eyebrow.remove();
-
-  shell.appendChild(inner);page.appendChild(shell);stage.appendChild(page);
-  return {page,shell,inner};
-}
-async function fitForecastAsSingleReport(obj){
-  const settle=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
-  const panel=obj.inner;
-  panel.style.setProperty('height','auto','important');
-  panel.style.setProperty('min-height','0','important');
-  panel.style.setProperty('width','100%','important');
-  panel.style.transform='none';
-  await settle();
-  const style=getComputedStyle(obj.shell);
-  const available=obj.shell.clientHeight-parseFloat(style.paddingTop||'0')-parseFloat(style.paddingBottom||'0')-4;
-  const availableWidth=obj.shell.clientWidth-parseFloat(style.paddingLeft||'0')-parseFloat(style.paddingRight||'0');
-  if(available<=0||availableWidth<=0)throw new Error('A4 저장 영역을 계산하지 못했습니다.');
-  const measure=()=>Math.ceil(Math.max(panel.scrollHeight,panel.getBoundingClientRect().height,1));
-  const setSize=px=>panel.style.setProperty('--as-export-body-size',px+'px');
-  // Use the largest readable font that fits the fixed sheet. Never truncate text.
-  let lo=12,hi=25,best=12;
-  setSize(lo);await settle();
-  if(measure()<=available){
-    for(let i=0;i<9;i++){
-      const mid=(lo+hi)/2;setSize(mid);await settle();
-      if(measure()<=available){best=mid;lo=mid}else hi=mid;
+// AS summary PNG uses a standalone fixed-coordinate canvas, not a mobile DOM screenshot.
+// The existing company slide hierarchy, colors, and original AS text are preserved.
+function renderForecastAsA4Canvas(data){
+  const W=1754,H=1240,S=2,M=36,R=W-M,CW=R-M;
+  const canvas=document.createElement('canvas');canvas.width=W*S;canvas.height=H*S;
+  const ctx=canvas.getContext('2d');if(!ctx)throw new Error('PNG 캔버스를 만들 수 없습니다.');
+  ctx.scale(S,S);ctx.textBaseline='top';
+  const family="Pretendard,'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif";
+  const font=(size,weight=700)=>{ctx.font=weight+' '+size+'px '+family;};
+  const box=(x,y,w,h,fill,stroke,r=8)=>{
+    if(x<M-1||x+w>R+1||y<0||y+h>H)throw new Error('AS 카드 좌표 초과');
+    ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+    ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);ctx.lineTo(x+r,y+h);
+    ctx.quadraticCurveTo(x,y+h,x,y+h-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();
+    ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke();
+  };
+  const text=(value,x,y,size,weight=700,color='#151923',align='left')=>{
+    font(size,weight);ctx.fillStyle=color;ctx.textAlign=align;ctx.fillText(String(value||''),x,y);
+  };
+  const fitLine=(value,x,y,size,maxWidth,weight=700,color='#151923',align='left')=>{
+    let f=size;font(f,weight);while(ctx.measureText(value).width>maxWidth&&f>6){font(--f,weight)}
+    if(ctx.measureText(value).width>maxWidth)throw new Error('AS 제목 폭 초과');
+    text(value,x,y,f,weight,color,align);
+  };
+  const wrap=(value,size,maxWidth,weight=650)=>{
+    font(size,weight);const result=[];
+    for(const paragraph of String(value||'').split(/\r?\n/)){
+      let line='';
+      for(const token of paragraph.match(/\S+|\s+/gu)||[]){
+        if(!line&&!token.trim())continue;
+        if(ctx.measureText(line+token).width<=maxWidth){line+=token;continue;}
+        if(line.trim())result.push(line.trimEnd());line='';
+        if(!token.trim())continue;
+        if(ctx.measureText(token).width<=maxWidth){line=token;continue;}
+        for(const ch of Array.from(token)){
+          if(line&&ctx.measureText(line+ch).width>maxWidth){result.push(line);line='';}
+          line+=ch;
+        }
+      }
+      if(line||!paragraph)result.push(line.trimEnd());
     }
+    return result;
+  };
+  const lines=(values,x,y,size,step,maxWidth,weight=650,color='#151923')=>{
+    font(size,weight);for(const line of values){if(ctx.measureText(line).width>maxWidth+.25)throw new Error('AS 본문 가로 폭 초과');text(line,x,y,size,weight,color);y+=step;}
+    return y;
+  };
+  ctx.fillStyle='#e9eef3';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff';ctx.fillRect(12,12,W-24,H-24);
+  fitLine(data.title,M,34,43,CW-370,950,'#111722');
+  fitLine(data.week,R,34,23,350,900,'#0b2a52','right');
+  fitLine(data.dates,R,62,14,350,750,'#64748b','right');
+  ctx.fillStyle='#d7e2ec';ctx.fillRect(M,87,CW,2);
+  fitLine(data.heading,M,105,34,CW-100,950,'#111722');
+  ctx.fillStyle='#27628e';ctx.fillRect(M,148,CW,2);
+  ['#df1826','#145082','#92c638'].forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(R-74+i*26,140,15,15)});
+  let overviewY=165;
+  for(const p of data.overview){
+    fitLine(p,M+3,overviewY,20,CW-6,800,'#151923');overviewY+=27;
   }
-  setSize(best);await settle();
-  let ratio=1;
-  if(measure()>available){
-    // For unusually long archived AS cards, expand the layout and uniformly
-    // scale it back into A4, preserving all text and the full usable width.
-    for(let i=0;i<12;i++){
-      const needed=measure();
-      if(needed*ratio<=available)break;
-      ratio=Math.min(ratio*.98,(available-2)/needed*ratio);
-      panel.style.setProperty('width',(100/ratio)+'%','important');
-      panel.style.setProperty('max-width','none','important');
-      await settle();
-    }
-    const naturalHeight=measure();
-    ratio=Math.min(ratio,(available-2)/naturalHeight);
-    panel.style.transformOrigin='top left';
-    panel.style.transform='scale('+ratio+')';
-    await settle();
+  const gap=10,kpiY=overviewY+5,kpiH=100,kpiW=(CW-3*gap)/4;
+  data.kpis.forEach((k,i)=>{
+    const x=M+i*(kpiW+gap),c=i===1?'#151923':'#c91f31';
+    box(x,kpiY,kpiW,kpiH,i===1?'#f2f4f7':i===3?'#fff0f1':'#eaf2ff',i===3?'#f2c3c8':'#c8dafa');
+    fitLine(k.label,x+kpiW/2,kpiY+10,17,kpiW-20,750,'#636d78','center');
+    fitLine(k.value,x+kpiW/2,kpiY+33,35,kpiW-20,950,c,'center');
+    fitLine(k.info,x+kpiW/2,kpiY+76,14,kpiW-20,650,'#687786','center');
+  });
+  const top=kpiY+kpiH+12,bottom=H-56,rowGap=8,pad=13;
+  const widths=[Math.round((CW-2*gap)*.19),Math.round((CW-2*gap)*.46)];
+  widths.push(CW-2*gap-widths[0]-widths[1]);
+  const xs=[M,M+widths[0]+gap,M+widths[0]+widths[1]+2*gap];
+  const room=bottom-top-rowGap*(data.rows.length-1);
+  function layout(size){
+    const step=Math.ceil(size*1.39),heading=size+2;
+    const rows=data.rows.map(r=>{
+      const proof=wrap(r.proof,size,widths[1]-2*pad),next=wrap(r.next,size,widths[2]-2*pad);
+      const signal=wrap(r.signal,Math.min(17,size),widths[0]-2*pad,800);
+      const note=wrap(r.note,Math.min(13,size),widths[0]-2*pad,600);
+      const statusHeight=2*pad+36+signal.length*Math.ceil(Math.min(17,size)*1.4)+note.length*Math.ceil(Math.min(13,size)*1.4)+14;
+      const h=Math.max(statusHeight,2*pad+heading+7+Math.max(proof.length,next.length)*step);
+      return {...r,proof,next,signal,note,h};
+    });
+    return {size,step,heading,rows,need:rows.reduce((sum,r)=>sum+r.h,0)};
   }
-  const bounds=panel.getBoundingClientRect();
-  const shellBounds=obj.shell.getBoundingClientRect();
-  const last=panel.querySelector('.as-five-foot');
-  if(bounds.height>available+2||bounds.width>availableWidth+2||
-     (last&&last.getBoundingClientRect().bottom>shellBounds.bottom-parseFloat(style.paddingBottom||'0')+1)){
-    throw new Error('전망 AS 내용이 A4 저장 영역을 초과했습니다. 잘린 이미지는 저장하지 않습니다.');
+  let fitted=null;for(let size=24;size>=9;size-=.25){const l=layout(size);if(l.need<=room){fitted=l;break;}}
+  if(!fitted)throw new Error('원문 전체를 A4 한 장에 맞출 수 없습니다. 잘린 이미지는 저장하지 않습니다.');
+  const surplus=(room-fitted.need)/data.rows.length;let y=top;
+  for(const r of fitted.rows){
+    const h=r.h+surplus;
+    const palette=r.status.includes('부분')?['#fff1d8','#efd49d','#a16a13']:r.status.includes('보류')?['#f3f5f7','#cbd3dd','#667586']:r.status.includes('적중')?['#fff0f1','#f2c3c8','#c91f31']:['#eef5ff','#c5d9fa','#175cd3'];
+    box(xs[0],y,widths[0],h,palette[0],palette[1]);box(xs[1],y,widths[1],h,'#e9f2ff','#c8dafa');box(xs[2],y,widths[2],h,'#fff7dd','#efd49d');
+    fitLine(r.name,xs[0]+pad,y+pad,30,95,950,'#111722');
+    fitLine(r.status,xs[0]+pad+98,y+pad+6,19,widths[0]-2*pad-98,950,palette[2]);
+    let sy=y+pad+38;
+    sy=lines(r.signal,xs[0]+pad,sy,Math.min(17,fitted.size),Math.ceil(Math.min(17,fitted.size)*1.4),widths[0]-2*pad,800);
+    lines(r.note,xs[0]+pad,sy+8,Math.min(13,fitted.size),Math.ceil(Math.min(13,fitted.size)*1.4),widths[0]-2*pad,600,'#6c7682');
+    text('판정 근거',xs[1]+pad,y+pad,fitted.heading,950);
+    text('다음 주 점검',xs[2]+pad,y+pad,fitted.heading,950);
+    const textTop=y+pad+fitted.heading+7;
+    const end1=lines(r.proof,xs[1]+pad,textTop,fitted.size,fitted.step,widths[1]-2*pad);
+    const end2=lines(r.next,xs[2]+pad,textTop,fitted.size,fitted.step,widths[2]-2*pad);
+    if(Math.max(end1,end2)>y+h-pad+.5)throw new Error('AS 본문 세로 영역 초과');
+    y+=h+rowGap;
   }
-  return {fontSize:best,ratio};
+  if(y-rowGap>bottom+.5)throw new Error('AS 마지막 행 영역 초과');
+  ctx.fillStyle='#d7e2ec';ctx.fillRect(M,bottom+12,CW,1);
+  fitLine(data.footer,M,bottom+20,13,CW,600,'#718096');
+  return canvas;
 }
 async function saveForecastAsSinglePageImage(stage,meta){
-  const report=buildForecastAsSingleReportPage(stage,meta);
-  const rows=[...report.inner.querySelectorAll('.as-five-row')];
-  if(rows.length!==5)throw new Error('전망 AS 저장 대상이 5개가 아닙니다. 현재 '+rows.length+'개');
-  await fitForecastAsSingleReport(report);
-  const canvas=await html2canvas(report.page,{
-    scale:2,
-    useCORS:true,
-    allowTaint:false,
-    backgroundColor:'#e9eef3',
-    width:1754,
-    height:1240,
-    windowWidth:1754,
-    windowHeight:1240,
-    scrollX:0,
-    scrollY:0,
-    logging:false
-  });
+  const panel=document.querySelector('#board .forecast-as-panel');
+  if(!panel)throw new Error('저장할 전망 AS 내용이 없습니다.');
+  const slide=panel.querySelector('.as-five-slide');
+  if(!slide)throw new Error('저장된 전망 AS 원문이 없습니다.');
+  const t=(root,selector)=>String(root.querySelector(selector)?.textContent||'').trim();
+  const rows=[...slide.querySelectorAll('.as-five-row')].map(row=>({
+    name:t(row,'.as-five-name'),status:t(row,'.as-five-result'),signal:t(row,'.as-five-signal'),
+    note:t(row,'.as-five-status small'),proof:t(row,'.as-five-proof p'),next:t(row,'.as-five-next p')
+  }));
+  if(rows.length!==5||rows.some(r=>!r.proof||!r.next))throw new Error('전망 AS 원문 5품목을 모두 확인해야 저장할 수 있습니다.');
+  const kpis=[...slide.querySelectorAll('.as-five-kpi')].map(k=>({label:t(k,'label'),value:t(k,'b'),info:t(k,'small')}));
+  if(kpis.length!==4)throw new Error('전망 AS KPI 4개가 확인되지 않습니다.');
+  const week=panel.querySelector('.forecast-as-week');
+  const weekText=week?[...week.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim():'';
+  const data={title:'전망 AS'+(meta.weekEnd?' ('+shortMd(meta.weekEnd)+')':''),week:weekText,dates:t(panel,'.forecast-as-week small'),
+    heading:t(slide,'.as-five-head h4'),overview:[...slide.querySelectorAll('.as-five-overview p')].map(p=>p.textContent.trim()),
+    kpis,rows,footer:t(slide,'.as-five-foot')};
+  if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+  const canvas=renderForecastAsA4Canvas(data);
   if(canvas.width!==3508||canvas.height!==2480)throw new Error('A4 가로 PNG 크기 검증 실패');
   const base='LAM_'+sanitizeFilePart(meta.weekLabel)+'_전망_AS_'+sanitizeFilePart(meta.weekEnd||'weekly');
   downloadCanvasFile(canvas,base+'.png');
