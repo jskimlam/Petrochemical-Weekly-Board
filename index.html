@@ -1,6 +1,44 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+<script id="weekdesk-cas-guard">
+// Weekdesk v2: pin the revision that the user loaded, never silently rebase edits.
+(()=>{
+ const originalFetch=window.fetch.bind(window),revisions=new Map();
+ const mutating=new Set(['save','edit','delete','savezip','editzip','saveWeek','saveItem','saveMeta','saveOverview','deleteItem','deleteWeek','saveEntry','updateItemData']);
+ function iso(date){const d=new Date(String(date).replaceAll('.','-').slice(0,10)+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+4-(d.getUTCDay()||7));const y=d.getUTCFullYear();return y+'-W'+String(Math.ceil((((d-new Date(Date.UTC(y,0,1)))/86400000)+1)/7)).padStart(2,'0');}
+ function obj(x,fallback={}){if(typeof x==='object')return x||fallback;try{return JSON.parse(x);}catch{return fallback;}}
+ function scopeOf(p){const data=obj(p.data),meta=obj(p.meta),item=obj(p.item),overview=obj(p.overview);let date=p.week||p.week_end||data.week||meta.week_end||item.week_end||overview.week_end||(Array.isArray(data)?data[0]?.week_end:null);if(p.p){const bytes=Uint8Array.from(atob(p.p),c=>c.charCodeAt(0)),payload=JSON.parse(new TextDecoder().decode(bytes));date=payload.data?.date||payload.rowKey?.date;}
+ if(!date)return null;return /^20\d\d-W\d\d$/.test(date)?date:iso(date);}
+ function remember(r){if(!r||r.success!==true||r.protocol!=='weekdesk-cas-v2')return;if(r.revisions)for(const [k,v]of Object.entries(r.revisions))if(!revisions.has(k))revisions.set(k,v);if(r.scope&&r.revision&&(!revisions.has(r.scope)||r.version))revisions.set(r.scope,r.revision);}
+ window.fetch=async function(input,init={}){
+  const rawUrl=typeof input==='string'?input:input instanceof URL?input.href:input.url;
+  const url=new URL(rawUrl,location.href);if(url.hostname!=='script.google.com'||!url.pathname.endsWith('/exec'))return originalFetch(input,init);
+  let p=Object.fromEntries(url.searchParams),format='query',body=init.body;
+  if(body instanceof URLSearchParams){p={...p,...Object.fromEntries(body)};format='form';}
+  else if(typeof body==='string'){if(body.trim().startsWith('{')){p={...p,...JSON.parse(body)};format='json';}else{p={...p,...Object.fromEntries(new URLSearchParams(body))};format='form';}}
+  if(typeof p.data==='string'){const nested=obj(p.data);if(nested.action)p={...p,...nested};}
+  if(mutating.has(p.action)){
+   const scope=scopeOf(p);if(!scope)throw Error('저장할 주차를 확인할 수 없습니다. 페이지를 새로고침하세요.');
+   if(!revisions.has(scope)){
+    const check=new URL(url.origin+url.pathname);check.searchParams.set('action','wdRead');check.searchParams.set('week',scope);
+    const state=await (await originalFetch(check.href,{cache:'no-store'})).json();
+    const existing=state.entries?.length||state.items&&(Array.isArray(state.items)?state.items.length:Object.values(state.items).some(x=>x.price!==''&&x.price!=null||x.commentary));
+    if(!state.success||state.protocol!=='weekdesk-cas-v2'||existing)throw Error('기존 자료의 버전을 확인하지 못했습니다. 새로고침 후 해당 주차를 다시 불러오세요.');remember(state);
+   }
+   const expectedRevision=revisions.get(scope);p.expectedRevision=expectedRevision;
+   if(format==='json')init={...init,body:JSON.stringify(p)};
+   else if(format==='form'){const form=new URLSearchParams();for(const [k,v]of Object.entries(p))form.set(k,typeof v==='object'?JSON.stringify(v):String(v));init={...init,body:form};}
+   else url.searchParams.set('expectedRevision',expectedRevision);
+  }
+  const response=await originalFetch(url.href,init);
+  if(response.type!=='opaque'){try{const r=await response.clone().json();remember(r);if(r.code==='CONFLICT'||r.code==='REVISION_REQUIRED'){console.warn('Weekdesk: '+r.message);}}catch{}}
+  return response;
+ };
+})();
+
+
+</script>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
 <title>LAM Petrochemical Weekly Board - Revised 2026-10-03</title>
 <link rel="manifest" href="./manifest.webmanifest">
