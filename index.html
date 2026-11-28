@@ -1312,6 +1312,43 @@ button{touch-action:manipulation}
 .ai-polymer-panel .ai-polymer-original{white-space:pre-line;line-height:1.64;word-break:keep-all;overflow-wrap:anywhere;font-weight:650}
 .ai-polymer-panel .ai-forecast-empty{color:#7c8794}
 
+
+/* Forecast AS summary PNG: fixed A4 landscape, independent of device viewport. */
+.tab-image-export.tab-image-as-only-page{
+  width:1754px!important;min-width:1754px!important;max-width:1754px!important;
+  height:1240px!important;min-height:1240px!important;max-height:1240px!important;
+  padding:12px!important;overflow:hidden!important;background:#e9eef3!important;
+}
+.tab-image-as-only-page .tab-image-as-only-shell{height:100%!important;width:100%!important;padding:16px 20px!important;overflow:hidden!important}
+.tab-image-as-only-page .as-export-inner{--as-export-body-size:18px;box-sizing:border-box;transform-origin:top center!important}
+.tab-image-as-only-page .forecast-as-head{display:flex!important;flex-direction:row!important;align-items:flex-end!important;justify-content:space-between!important;gap:18px!important}
+.tab-image-as-only-page .forecast-as-head-right{align-items:flex-end!important;text-align:right!important}
+.tab-image-as-only-page .forecast-as-week{text-align:right!important}
+.tab-image-as-only-page #forecastAsContent{height:auto!important;min-height:0!important;overflow:visible!important;flex:0 0 auto!important}
+.tab-image-as-only-page .as-five-slide{margin:0!important;padding:12px 14px!important;overflow:visible!important}
+.tab-image-as-only-page .as-five-head{padding:2px 7px 11px!important;margin-bottom:8px!important}
+.tab-image-as-only-page .as-five-head h4{font-size:34px!important;line-height:1.18!important}
+.tab-image-as-only-page .as-five-overview{font-size:18px!important;line-height:1.35!important;margin:8px 3px!important}
+.tab-image-as-only-page .as-five-kpis{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important;margin:9px 0!important}
+.tab-image-as-only-page .as-five-kpi{padding:9px!important}
+.tab-image-as-only-page .as-five-kpi label{font-size:15px!important}
+.tab-image-as-only-page .as-five-kpi b{font-size:30px!important}
+.tab-image-as-only-page .as-five-kpi small{font-size:13px!important}
+.tab-image-as-only-page .as-five-rows{display:flex!important;flex-direction:column!important;gap:8px!important}
+.tab-image-as-only-page .as-five-row{display:grid!important;grid-template-columns:minmax(0,19fr) minmax(0,46fr) minmax(0,35fr)!important;align-items:stretch!important;gap:8px!important;border:0!important;border-radius:0!important;overflow:visible!important;height:auto!important}
+.tab-image-as-only-page .as-five-cell{min-width:0!important;min-height:0!important;height:auto!important;max-height:none!important;overflow:visible!important;border:1px solid #c8dafa!important;border-radius:9px!important;padding:10px 12px!important}
+.tab-image-as-only-page .as-five-status.hit{border-color:#f2c3c8!important}
+.tab-image-as-only-page .as-five-status.partial{border-color:#efd49d!important}
+.tab-image-as-only-page .as-five-status.hold{border-color:#cbd3dd!important}
+.tab-image-as-only-page .as-five-next{border-color:#efd49d!important}
+.tab-image-as-only-page .as-five-name{font-size:29px!important}
+.tab-image-as-only-page .as-five-result{font-size:18px!important}
+.tab-image-as-only-page .as-five-signal{font-size:15px!important;line-height:1.4!important}
+.tab-image-as-only-page .as-five-status small{font-size:12px!important}
+.tab-image-as-only-page .as-five-cell h5{font-size:calc(var(--as-export-body-size) + 2px)!important;line-height:1.2!important;margin:0 0 5px!important}
+.tab-image-as-only-page .as-five-cell p{display:block!important;font-size:var(--as-export-body-size)!important;line-height:1.38!important;white-space:pre-line!important;word-break:keep-all!important;overflow-wrap:anywhere!important;max-height:none!important;overflow:visible!important;-webkit-line-clamp:unset!important}
+.tab-image-as-only-page .as-five-foot{font-size:12px!important;margin-top:8px!important}
+
 </style></head>
 <body>
 <div class="topbar"><div class="brand"><span class="badge" aria-hidden="true"><img src="./assets/petro-weekly-icon.svg" alt=""></span><div><h1>Petrochemical Weekly Board</h1><div class="brand-sub">Strategic Market Intelligence</div></div></div><div class="week-nav-group"><button class="week-nav-btn" id="prevWeekBtn" title="이전 주" onclick="loadPrevWeek()">◀</button><select id="weekSelector" class="week-select" onchange="loadSelectedWeek()"><option value="">최신 주차 불러오는 중...</option></select><button class="week-nav-btn" id="nextWeekBtn" title="다음 주" onclick="loadNextWeek()">▶</button><span class="latest-week-badge" id="latestWeekBadge" style="display:none">최신</span></div><div class="actions"><span class="db-status" id="dbStatus"><span class="dot"></span><span id="dbStatusText">DB 연결 중</span></span><button class="btn db-save" id="retrySaveBtn" style="display:none" onclick="retryLastSave()">저장 재시도</button><button class="btn" onclick="setMode('summary')">요약형</button><button class="btn" onclick="setMode('full')">전체형</button><button class="btn" onclick="copyCurrentTabForKakao()">현재탭 카톡복사</button><button class="btn" onclick="prepareAndPrint()">보고서 PDF/인쇄</button><button class="btn" onclick="saveCurrentTabImage()">탭 이미지 저장</button><button class="btn" onclick="openBulkParser()">전체 파싱</button><button class="btn" onclick="openOverviewParser()">Overview 파싱</button><button class="btn primary" onclick="openParser()">품목별 파싱</button></div></div>
@@ -3593,50 +3630,78 @@ function buildForecastAsSingleReportPage(stage,meta){
   return {page,shell,inner};
 }
 async function fitForecastAsSingleReport(obj){
-  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
-  obj.inner.style.height='auto';
-  obj.inner.style.minHeight='0';
-  obj.inner.style.transform='none';
-  obj.inner.style.width='100%';
-  const panel=obj.inner.querySelector('.forecast-as-panel')||obj.inner;
-  const content=obj.inner.querySelector('#forecastAsContent');
-  const tableWrap=obj.inner.querySelector('.as-table-wrap');
-  const table=obj.inner.querySelector('.as-table');
-  if(panel){panel.style.height='auto';panel.style.minHeight='0';panel.style.overflow='visible'}
-  if(content){content.style.height='auto';content.style.minHeight='0';content.style.flex='0 0 auto';content.style.overflow='visible'}
-  if(tableWrap){tableWrap.style.height='auto';tableWrap.style.maxHeight='none';tableWrap.style.overflow='visible';tableWrap.style.flex='0 0 auto'}
-  if(table){table.style.height='auto';table.style.minHeight='0'}
-  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
-  return Math.ceil(Math.max(obj.inner.scrollHeight,obj.inner.getBoundingClientRect().height,1));
+  const settle=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+  const panel=obj.inner;
+  panel.style.setProperty('height','auto','important');
+  panel.style.setProperty('min-height','0','important');
+  panel.style.setProperty('width','100%','important');
+  panel.style.transform='none';
+  await settle();
+  const style=getComputedStyle(obj.shell);
+  const available=obj.shell.clientHeight-parseFloat(style.paddingTop||'0')-parseFloat(style.paddingBottom||'0')-4;
+  const availableWidth=obj.shell.clientWidth-parseFloat(style.paddingLeft||'0')-parseFloat(style.paddingRight||'0');
+  if(available<=0||availableWidth<=0)throw new Error('A4 저장 영역을 계산하지 못했습니다.');
+  const measure=()=>Math.ceil(Math.max(panel.scrollHeight,panel.getBoundingClientRect().height,1));
+  const setSize=px=>panel.style.setProperty('--as-export-body-size',px+'px');
+  // Use the largest readable font that fits the fixed sheet. Never truncate text.
+  let lo=12,hi=25,best=12;
+  setSize(lo);await settle();
+  if(measure()<=available){
+    for(let i=0;i<9;i++){
+      const mid=(lo+hi)/2;setSize(mid);await settle();
+      if(measure()<=available){best=mid;lo=mid}else hi=mid;
+    }
+  }
+  setSize(best);await settle();
+  let ratio=1;
+  if(measure()>available){
+    // For unusually long archived AS cards, expand the layout and uniformly
+    // scale it back into A4, preserving all text and the full usable width.
+    for(let i=0;i<12;i++){
+      const needed=measure();
+      if(needed*ratio<=available)break;
+      ratio=Math.min(ratio*.98,(available-2)/needed*ratio);
+      panel.style.setProperty('width',(100/ratio)+'%','important');
+      panel.style.setProperty('max-width','none','important');
+      await settle();
+    }
+    const naturalHeight=measure();
+    ratio=Math.min(ratio,(available-2)/naturalHeight);
+    panel.style.transformOrigin='top left';
+    panel.style.transform='scale('+ratio+')';
+    await settle();
+  }
+  const bounds=panel.getBoundingClientRect();
+  const shellBounds=obj.shell.getBoundingClientRect();
+  const last=panel.querySelector('.as-five-foot');
+  if(bounds.height>available+2||bounds.width>availableWidth+2||
+     (last&&last.getBoundingClientRect().bottom>shellBounds.bottom-parseFloat(style.paddingBottom||'0')+1)){
+    throw new Error('전망 AS 내용이 A4 저장 영역을 초과했습니다. 잘린 이미지는 저장하지 않습니다.');
+  }
+  return {fontSize:best,ratio};
 }
 async function saveForecastAsSinglePageImage(stage,meta){
   const report=buildForecastAsSingleReportPage(stage,meta);
   const rows=[...report.inner.querySelectorAll('.as-five-row')];
   if(rows.length!==5)throw new Error('전망 AS 저장 대상이 5개가 아닙니다. 현재 '+rows.length+'개');
-  const naturalHeight=await fitForecastAsSingleReport(report);
-  const exportHeight=Math.max(900,naturalHeight+44);
-  report.page.style.height=exportHeight+'px';
-  report.page.style.overflow='visible';
-  report.shell.style.height=(exportHeight-20)+'px';
-  report.shell.style.overflow='visible';
-  report.inner.style.height='auto';
-  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+  await fitForecastAsSingleReport(report);
   const canvas=await html2canvas(report.page,{
-    scale:1.45,
+    scale:2,
     useCORS:true,
     allowTaint:false,
     backgroundColor:'#e9eef3',
-    width:1600,
-    height:exportHeight,
-    windowWidth:1600,
-    windowHeight:exportHeight,
+    width:1754,
+    height:1240,
+    windowWidth:1754,
+    windowHeight:1240,
     scrollX:0,
     scrollY:0,
     logging:false
   });
+  if(canvas.width!==3508||canvas.height!==2480)throw new Error('A4 가로 PNG 크기 검증 실패');
   const base='LAM_'+sanitizeFilePart(meta.weekLabel)+'_전망_AS_'+sanitizeFilePart(meta.weekEnd||'weekly');
   downloadCanvasFile(canvas,base+'.png');
-  showToast('전망 AS 5대 품목 전체 · 세로 1장 저장 완료');
+  showToast('전망 AS 5대 품목 전체 · A4 가로 1장 저장 완료 (3508×2480)');
 }
 
 function buildAiForecastSingleReportPage(stage,meta){
