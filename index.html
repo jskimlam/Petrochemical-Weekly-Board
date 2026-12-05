@@ -1349,7 +1349,27 @@ button{touch-action:manipulation}
 .tab-image-as-only-page .as-five-cell p{display:block!important;font-size:var(--as-export-body-size)!important;line-height:1.38!important;white-space:pre-line!important;word-break:keep-all!important;overflow-wrap:anywhere!important;max-height:none!important;overflow:visible!important;-webkit-line-clamp:unset!important}
 .tab-image-as-only-page .as-five-foot{font-size:12px!important;margin-top:8px!important}
 
-</style></head>
+</style>
+<style id="weekly-commentary-full-text">
+/* Keep the complete commentary readable at every screen width. */
+@media screen {
+  #board .row .comm {
+    display:block!important;
+    -webkit-line-clamp:unset!important;
+    line-clamp:unset!important;
+    height:auto!important;
+    max-height:none!important;
+    overflow:visible!important;
+    overflow-wrap:anywhere;
+  }
+  #board .row, #board .row-main {
+    height:auto!important;
+    max-height:none!important;
+  }
+  #board .comment-toggle {display:none!important;}
+}
+</style>
+</head>
 <body>
 <div class="topbar"><div class="brand"><span class="badge" aria-hidden="true"><img src="./assets/petro-weekly-icon.svg" alt=""></span><div><h1>Petrochemical Weekly Board</h1><div class="brand-sub">Strategic Market Intelligence</div></div></div><div class="week-nav-group"><button class="week-nav-btn" id="prevWeekBtn" title="이전 주" onclick="loadPrevWeek()">◀</button><select id="weekSelector" class="week-select" onchange="loadSelectedWeek()"><option value="">최신 주차 불러오는 중...</option></select><button class="week-nav-btn" id="nextWeekBtn" title="다음 주" onclick="loadNextWeek()">▶</button><span class="latest-week-badge" id="latestWeekBadge" style="display:none">최신</span></div><div class="actions"><span class="db-status" id="dbStatus"><span class="dot"></span><span id="dbStatusText">DB 연결 중</span></span><button class="btn db-save" id="retrySaveBtn" style="display:none" onclick="retryLastSave()">저장 재시도</button><button class="btn" onclick="setMode('summary')">요약형</button><button class="btn" onclick="setMode('full')">전체형</button><button class="btn" onclick="copyCurrentTabForKakao()">현재탭 카톡복사</button><button class="btn" onclick="prepareAndPrint()">보고서 PDF/인쇄</button><button class="btn" onclick="saveCurrentTabImage()">탭 이미지 저장</button><button class="btn" onclick="openBulkParser()">전체 파싱</button><button class="btn" onclick="openOverviewParser()">Overview 파싱</button><button class="btn primary" onclick="openParser()">품목별 파싱</button></div></div>
 <div class="wrap"><div class="hero"><div><div class="eyebrow">Weekly Market Monitor</div><h2>전체 석유화학 위클리 브리핑</h2><p>Energy → Base Chemicals → Key Feedstocks → Polymers → Regional Benchmarks</p></div><div class="week-card"><span>Reporting Week</span><strong class="week" id="weekText"></strong><div class="tone-inline"><span>주간 톤</span><strong id="toneText">-</strong></div></div></div><div class="toolbar"><div class="tabs" id="tabs"></div><div class="note">Overview · 카테고리별 상세 분석 · 최대 10주 주간가격 그래프 · 품목별 독립 파싱 · Google Sheet 자동동기화</div></div><div id="board"></div></div>
